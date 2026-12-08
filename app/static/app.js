@@ -107,6 +107,13 @@ function createCodeCell(text) {
   return td;
 }
 
+function formatLocalTime(isoValue) {
+  if (!isoValue) return "—";
+  const date = new Date(isoValue);
+  if (Number.isNaN(date.getTime())) return String(isoValue);
+  return date.toLocaleString("ru-RU");
+}
+
 function renderClients(clients) {
   clientsTbody.innerHTML = "";
   if (!clients.length) {
@@ -120,7 +127,7 @@ function renderClients(clients) {
     tr.appendChild(createCodeCell(client.clientId));
     tr.appendChild(createTextCell(client.name));
     tr.appendChild(createTextCell(client.isConfidential ? "Confidential" : "Public"));
-    tr.appendChild(createTextCell(client.createdAt));
+    tr.appendChild(createTextCell(formatLocalTime(client.createdAt)));
     clientsTbody.appendChild(tr);
   }
 }
@@ -145,7 +152,7 @@ function renderUsers(users) {
     statusTd.appendChild(badge);
     tr.appendChild(statusTd);
 
-    tr.appendChild(createTextCell(user.createdAt));
+    tr.appendChild(createTextCell(formatLocalTime(user.createdAt)));
 
     const actionTd = document.createElement("td");
     if (user.isActive && !user.isAdmin) {
@@ -177,7 +184,7 @@ function renderAuditEvents(events) {
     tr.appendChild(createTextCell(ev.actorId ?? "—"));
     tr.appendChild(createTextCell(ev.ip ?? "—"));
     tr.appendChild(createTextCell(ev.metadata ? JSON.stringify(ev.metadata) : "—"));
-    tr.appendChild(createTextCell(ev.createdAt));
+    tr.appendChild(createTextCell(formatLocalTime(ev.createdAt)));
     auditTbody.appendChild(tr);
   }
 }

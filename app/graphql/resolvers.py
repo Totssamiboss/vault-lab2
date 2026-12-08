@@ -1,5 +1,6 @@
 """Ariadne GraphQL query, mutation, and type resolvers."""
 
+from datetime import datetime, timezone
 from typing import Any
 from uuid import uuid4
 
@@ -20,8 +21,25 @@ from app.models.user import User
 
 query = QueryType()
 mutation = MutationType()
+user_type = ObjectType("User")
+client_type = ObjectType("Client")
 audit_event_type = ObjectType("AuditEvent")
 json_scalar = ScalarType("JSON")
+
+
+def format_utc_iso(value: datetime | str) -> str:
+    """Format a datetime as an explicit UTC ISO-8601 string with Z suffix."""
+    if isinstance(value, str):
+        return value
+    if value.tzinfo is None:
+        value = value.replace(tzinfo=timezone.utc)
+    else:
+        value = value.astimezone(timezone.utc)
+    return value.isoformat().replace("+00:00", "Z")
+
+
+for _obj_type in (user_type, client_type, audit_event_type):
+    _obj_type.set_field("createdAt", lambda obj, _info: format_utc_iso(obj.created_at))
 
 
 @json_scalar.serializer

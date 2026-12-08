@@ -86,13 +86,14 @@ def test_create_client_validation_and_audit_events(client, user_token, admin_tok
 
     audit = _gql(
         client,
-        '{ auditEvents(eventType: "client.created") { eventType actorId metadata } }',
+        '{ auditEvents(eventType: "client.created") { eventType actorId metadata createdAt } }',
         token=admin_token,
     )
     events = audit.json()["data"]["auditEvents"]
     assert len(events) == 1
     assert events[0]["eventType"] == "client.created"
     assert events[0]["metadata"]["name"] == "Dashboard App"
+    assert events[0]["createdAt"].endswith("Z")
 
 
 def test_disable_user_cases_and_access_revocation(client, admin_token, user_token, regular_user):

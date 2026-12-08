@@ -8,7 +8,7 @@ from ariadne.asgi import GraphQL
 from app.config import settings
 from app.graphql.context import get_context_value
 from app.graphql.directives import IsAdminDirective, IsAuthenticatedDirective
-from app.graphql.resolvers import audit_event_type, json_scalar, mutation, query
+from app.graphql.resolvers import audit_event_type, client_type, json_scalar, mutation, query, user_type
 
 SCHEMA_PATH = Path(__file__).with_name("schema.graphql")
 
@@ -18,6 +18,8 @@ schema = make_executable_schema(
     type_defs,
     query,
     mutation,
+    user_type,
+    client_type,
     audit_event_type,
     json_scalar,
     snake_case_fallback_resolvers,

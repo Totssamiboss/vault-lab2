@@ -9,17 +9,12 @@
 <body>
   <div class="container">
     <header class="topbar">
-      <h1>Vault — Панель администратора</h1>
-      <nav class="nav-links">
-        <a class="nav-link" href="/account/">Личный кабинет</a>
-        <a class="nav-link" href="/graphql/">GraphQL</a>
-        <a class="nav-link" href="/docs">Swagger</a>
-        <button id="logout-btn" class="secondary hidden" type="button">Выйти</button>
-      </nav>
+      <h1>Vault Admin</h1>
+      <button id="logout-btn" class="secondary hidden" type="button">Выйти</button>
     </header>
 
     <section id="login-section" class="card">
-      <h2>Вход для администратора</h2>
+      <h2>Вход</h2>
       <form id="login-form">
         <label for="email">Email</label>
         <input id="email" type="email" required placeholder="admin@example.com" autocomplete="username" />
@@ -29,9 +24,6 @@
 
         <button type="submit">Войти</button>
       </form>
-      <p class="hint">
-        Обычные пользователи могут зарегистрироваться и войти в <a class="nav-link" href="/account/">Личном кабинете</a>.
-      </p>
       <div id="login-error" class="error"></div>
     </section>
 
