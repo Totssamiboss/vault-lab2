@@ -36,6 +36,10 @@
 
         <form id="create-client-form" class="row">
           <input id="client-name" class="inline-input" type="text" required placeholder="Название нового клиента" />
+          <label class="row" style="margin: 0; cursor: pointer;">
+            <input id="client-confidential" type="checkbox" />
+            Конфиденциальный
+          </label>
           <button type="submit">Создать клиента</button>
         </form>
         <div id="clients-error" class="error"></div>

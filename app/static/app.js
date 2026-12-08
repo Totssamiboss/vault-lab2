@@ -309,18 +309,23 @@ createClientForm.addEventListener("submit", async (event) => {
   clientsError.textContent = "";
 
   const nameInput = document.getElementById("client-name");
+  const confidentialInput = document.getElementById("client-confidential");
   try {
     await gql(
       `
-      mutation CreateClient($name: String!) {
-        createClient(name: $name) {
+      mutation CreateClient($name: String!, $isConfidential: Boolean!) {
+        createClient(name: $name, isConfidential: $isConfidential) {
           id
           clientId
           name
+          isConfidential
         }
       }
       `,
-      { name: nameInput.value }
+      {
+        name: nameInput.value,
+        isConfidential: confidentialInput.checked,
+      }
     );
     createClientForm.reset();
     await Promise.all([loadClients(), loadAuditEvents()]);
