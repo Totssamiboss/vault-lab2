@@ -18,7 +18,7 @@
 
 1. Перейдите в директорию проекта:
    ```bash
-   cd lab2_vault
+   cd lab1_vault
    ```
 2. Создайте и активируйте виртуальное окружение (рекомендуется Python 3.13):
    ```bash
@@ -49,11 +49,15 @@
    ```bash
    alembic upgrade head
    ```
-2. Запустите сервер разработки:
+2. (Опционально) Создайте администратора для входа в `/admin`:
+   ```bash
+   python create_admin.py
+   ```
+3. Запустите сервер разработки:
    ```bash
    python run.py
    ```
-3. Откройте в браузере:
+4. Откройте в браузере:
    - GraphQL Playground: `http://127.0.0.1:8000/graphql`
    - Админ-панель: `http://127.0.0.1:8000/admin`
    - Swagger UI (REST `/auth/*`): `http://127.0.0.1:8000/docs`
@@ -67,7 +71,7 @@ pytest
 ## Структура проекта
 
 ```text
-lab2_vault/
+lab1_vault/
 ├── .gitignore          # Исключения для Git (.env, *.db, .venv, кэш)
 ├── .env.example        # Пример конфигурации без реальных секретов
 ├── README.md           # Документация проекта
@@ -85,6 +89,7 @@ lab2_vault/
 │   ├── audit/          # Сервис записи событий в таблицу audit_events
 │   └── static/         # Минимальный SPA администратора (HTML + vanilla JS)
 ├── tests/              # Автотесты pytest
+├── create_admin.py     # Утилита создания/повышения администратора
 └── run.py              # Скрипт запуска Uvicorn
 ```
 

@@ -73,3 +73,31 @@ def test_me_requires_token(client):
     """GET /auth/me without a Bearer token must return 401."""
     response = client.get("/auth/me")
     assert response.status_code == 401
+
+
+def test_create_admin_script_creates_and_authenticates(client, test_session_factory, monkeypatch):
+    """create_or_promote_admin creates an admin able to log in and call admin GraphQL."""
+    import create_admin
+
+    monkeypatch.setattr(create_admin, "SessionLocal", test_session_factory)
+    admin = create_admin.create_or_promote_admin(
+        "root@example.com",
+        "R00t-Adm1n-Vault!Pass#2026",
+    )
+    assert admin.is_admin is True
+
+    login = client.post(
+        "/auth/login",
+        json={"email": "root@example.com", "password": "R00t-Adm1n-Vault!Pass#2026"},
+    )
+    assert login.status_code == 200
+    token = login.json()["access_token"]
+
+    gql_res = client.post(
+        "/graphql",
+        json={"query": "{ clients { id } }"},
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert gql_res.status_code == 200
+    assert gql_res.json()["data"]["clients"] == []
+
