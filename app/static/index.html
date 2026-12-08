@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vault Admin</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+      --danger: #f87171;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 2rem 1rem;
+    }
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+    h1, h2 { margin-top: 0; }
+    .hidden { display: none; }
+    .row {
+      display: flex;
+      gap: 0.75rem;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1rem;
+    }
+    label {
+      display: block;
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin-bottom: 0.3rem;
+    }
+    input[type="email"],
+    input[type="password"],
+    input[type="text"] {
+      width: 100%;
+      padding: 0.6rem 0.75rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      margin-bottom: 1rem;
+    }
+    button {
+      padding: 0.6rem 1rem;
+      border-radius: 8px;
+      border: none;
+      background: var(--accent);
+      color: #082f49;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover { background: var(--accent-hover); }
+    button.secondary {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .error {
+      color: var(--danger);
+      margin-top: 0.5rem;
+      min-height: 1.25rem;
+      font-size: 0.9rem;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 1rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 0.65rem 0.5rem;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.92rem;
+    }
+    th { color: var(--muted); font-weight: 600; }
+    code {
+      background: var(--bg);
+      padding: 0.15rem 0.4rem;
+      border-radius: 4px;
+      font-size: 0.85rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Vault — Панель администратора</h1>
+
+    <section id="login-section" class="card">
+      <h2>Вход</h2>
+      <form id="login-form">
+        <label for="email">Email</label>
+        <input id="email" type="email" required placeholder="admin@example.com" />
+
+        <label for="password">Пароль</label>
+        <input id="password" type="password" required placeholder="••••••••••••" />
+
+        <button type="submit">Войти</button>
+      </form>
+      <div id="login-error" class="error"></div>
+    </section>
+
+    <section id="admin-section" class="card hidden">
+      <div class="header-row">
+        <h2>OAuth-клиенты</h2>
+        <button id="logout-btn" class="secondary" type="button">Выйти</button>
+      </div>
+
+      <form id="create-client-form" class="row">
+        <input id="client-name" type="text" required placeholder="Название нового клиента" style="flex: 1; margin-bottom: 0;" />
+        <label class="row" style="margin: 0; cursor: pointer;">
+          <input id="client-confidential" type="checkbox" />
+          Конфиденциальный
+        </label>
+        <button type="submit">Создать клиента</button>
+      </form>
+      <div id="admin-error" class="error"></div>
+
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Client ID</th>
+            <th>Название</th>
+            <th>Тип</th>
+            <th>Создан</th>
+          </tr>
+        </thead>
+        <tbody id="clients-tbody"></tbody>
+      </table>
+    </section>
+  </div>
+
+  <script src="/admin/app.js"></script>
+</body>
+</html>
