@@ -29,7 +29,10 @@ def _with_pepper(password: str) -> str:
 
 
 def validate_policy(password: str, user_inputs: Sequence[str] | None = None) -> None:
-    """Validate password minimum length and zxcvbn score (>= 3)."""
+    """Validate password type, minimum length, and zxcvbn score (>= 3)."""
+    if not isinstance(password, str) or not password:
+        raise WeakPasswordError("Password must be a non-empty string.")
+
     if len(password) < settings.password_min_length:
         raise WeakPasswordError(
             f"Password must be at least {settings.password_min_length} characters long."
@@ -57,11 +60,15 @@ def validate_policy(password: str, user_inputs: Sequence[str] | None = None) -> 
 
 def hash_password(password: str) -> str:
     """Hash password combined with global pepper using Argon2id."""
+    if not isinstance(password, str) or not password:
+        raise WeakPasswordError("Password must be a non-empty string.")
     return _hasher.hash(_with_pepper(password))
 
 
 def verify_password(password: str, hashed: str) -> bool:
     """Verify plaintext password + pepper against an Argon2id hash."""
+    if not isinstance(password, str) or not password or not isinstance(hashed, str) or not hashed:
+        return False
     try:
         return _hasher.verify(hashed, _with_pepper(password))
     except (VerifyMismatchError, VerificationError, InvalidHashError):

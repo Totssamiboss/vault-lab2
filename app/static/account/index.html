@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vault — Личный кабинет</title>
+  <link rel="stylesheet" href="/admin/style.css" />
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <h1>Vault — Личный кабинет</h1>
+      <nav class="nav-links">
+        <a class="nav-link" href="/admin/">Админ-панель</a>
+        <a class="nav-link" href="/graphql/">GraphQL</a>
+        <a class="nav-link" href="/docs">Swagger</a>
+        <button id="logout-btn" class="secondary hidden" type="button">Выйти</button>
+      </nav>
+    </header>
+
+    <section id="register-section" class="card">
+      <h2>Регистрация</h2>
+      <form id="register-form">
+        <label for="reg-email">Email</label>
+        <input id="reg-email" type="email" required placeholder="user@example.com" autocomplete="username" />
+
+        <label for="reg-password">Пароль</label>
+        <input id="reg-password" type="password" required placeholder="Минимум 12 символов" autocomplete="new-password" />
+
+        <button type="submit">Зарегистрироваться</button>
+      </form>
+      <div id="register-error" class="error"></div>
+      <p class="hint">Уже есть аккаунт? <a class="nav-link" href="#" id="to-login">Войти</a></p>
+    </section>
+
+    <section id="login-section" class="card hidden">
+      <h2>Вход</h2>
+      <form id="login-form">
+        <label for="login-email">Email</label>
+        <input id="login-email" type="email" required placeholder="user@example.com" autocomplete="username" />
+
+        <label for="login-password">Пароль</label>
+        <input id="login-password" type="password" required placeholder="••••••••••••" autocomplete="current-password" />
+
+        <button type="submit">Войти</button>
+      </form>
+      <div id="login-error" class="error"></div>
+      <p class="hint">Нет аккаунта? <a class="nav-link" href="#" id="to-register">Зарегистрироваться</a></p>
+    </section>
+
+    <section id="profile-section" class="card hidden">
+      <div class="header-row">
+        <h2>Мой профиль</h2>
+        <button id="reload-profile-btn" class="secondary" type="button">Обновить</button>
+      </div>
+      <pre id="profile-output" class="json-box"></pre>
+      <div id="profile-error" class="error"></div>
+    </section>
+  </div>
+
+  <script src="/account/app.js"></script>
+</body>
+</html>

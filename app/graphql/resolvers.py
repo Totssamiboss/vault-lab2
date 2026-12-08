@@ -9,6 +9,7 @@ from pydantic import ValidationError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.audit.events import ClientEvents, UserEvents
 from app.audit.service import extract_request_meta, write_event
 from app.auth.schemas import Credentials
 from app.auth.service import EmailAlreadyExistsError, register_user_account
@@ -143,7 +144,7 @@ def resolve_create_client(
 
     write_event(
         db,
-        "client.created",
+        ClientEvents.CREATED,
         actor_id=actor.id,
         client_id=client.client_id,
         ip=ip,
@@ -175,7 +176,7 @@ def resolve_disable_user(_obj: Any, info: Any, user_id: str) -> User:
     target.is_active = False
     write_event(
         db,
-        "user.disabled",
+        UserEvents.DISABLED,
         actor_id=actor.id,
         ip=ip,
         user_agent=user_agent,

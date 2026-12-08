@@ -3,6 +3,7 @@
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.audit.events import UserEvents
 from app.audit.service import write_event
 from app.core.jwt import create_access_token
 from app.core.passwords import hash_password, validate_policy, verify_password
@@ -50,7 +51,7 @@ def register_user_account(
 
     write_event(
         db,
-        "user.created",
+        UserEvents.CREATED,
         actor_id=user.id,
         ip=ip,
         user_agent=user_agent,
@@ -78,7 +79,7 @@ def authenticate_user(
     if user is None or not user.is_active or not verify_password(password, user.hashed_password):
         write_event(
             db,
-            "user.login.failure",
+            UserEvents.LOGIN_FAILURE,
             actor_id=user.id if user is not None else None,
             ip=ip,
             user_agent=user_agent,
@@ -89,7 +90,7 @@ def authenticate_user(
 
     write_event(
         db,
-        "user.login.success",
+        UserEvents.LOGIN_SUCCESS,
         actor_id=user.id,
         ip=ip,
         user_agent=user_agent,

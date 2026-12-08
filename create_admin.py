@@ -6,6 +6,7 @@ import sys
 
 from sqlalchemy import select
 
+from app.audit.events import UserEvents
 from app.audit.service import write_event
 from app.auth.service import normalize_email
 from app.core.passwords import WeakPasswordError, hash_password, validate_policy
@@ -44,7 +45,7 @@ def create_or_promote_admin(email: str, password: str | None = None) -> User:
 
         write_event(
             db,
-            "user.created",
+            UserEvents.CREATED,
             actor_id=user.id,
             metadata={"email": user.email, "is_admin": True},
             commit=True,

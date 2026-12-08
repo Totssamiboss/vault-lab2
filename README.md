@@ -58,8 +58,9 @@
    python run.py
    ```
 4. Откройте в браузере:
-   - GraphQL Playground: `http://127.0.0.1:8000/graphql`
-   - Админ-панель: `http://127.0.0.1:8000/admin`
+   - Админ-панель: `http://127.0.0.1:8000/admin/`
+   - Личный кабинет (регистрация / профиль): `http://127.0.0.1:8000/account/`
+   - GraphQL Playground: `http://127.0.0.1:8000/graphql/`
    - Swagger UI (REST `/auth/*`): `http://127.0.0.1:8000/docs`
 
 ## Тестирование
@@ -86,8 +87,8 @@ lab1_vault/
 │   ├── core/           # Argon2id/zxcvbn, JWT (HS256), зависимости доступа
 │   ├── auth/           # REST-роутер /auth/* и общая бизнес-логика
 │   ├── graphql/        # SDL-схема, резолверы, контекст и директивы Ariadne
-│   ├── audit/          # Сервис записи событий в таблицу audit_events
-│   └── static/         # Минимальный SPA администратора (HTML + vanilla JS)
+│   ├── audit/          # Константы событий и запись в таблицу audit_events
+│   └── static/         # SPA администратора (/admin/) и личный кабинет (/account/)
 ├── tests/              # Автотесты pytest
 ├── create_admin.py     # Утилита создания/повышения администратора
 └── run.py              # Скрипт запуска Uvicorn

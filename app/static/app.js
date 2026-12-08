@@ -2,12 +2,28 @@ const TOKEN_KEY = "vault_access_token";
 
 const loginSection = document.getElementById("login-section");
 const adminSection = document.getElementById("admin-section");
-const loginForm = document.getElementById("login-form");
-const createClientForm = document.getElementById("create-client-form");
 const logoutBtn = document.getElementById("logout-btn");
+
+const loginForm = document.getElementById("login-form");
 const loginError = document.getElementById("login-error");
-const adminError = document.getElementById("admin-error");
+
+const createClientForm = document.getElementById("create-client-form");
+const refreshClientsBtn = document.getElementById("refresh-clients-btn");
+const clientsError = document.getElementById("clients-error");
 const clientsTbody = document.getElementById("clients-tbody");
+
+const usersSearchInput = document.getElementById("users-search");
+const loadUsersBtn = document.getElementById("load-users-btn");
+const usersError = document.getElementById("users-error");
+const usersTbody = document.getElementById("users-tbody");
+
+const auditFilterSelect = document.getElementById("audit-filter");
+const loadAuditBtn = document.getElementById("load-audit-btn");
+const auditError = document.getElementById("audit-error");
+const auditTbody = document.getElementById("audit-tbody");
+
+const loadProfileBtn = document.getElementById("load-profile-btn");
+const profileOutput = document.getElementById("profile-output");
 
 function getToken() {
   return localStorage.getItem(TOKEN_KEY);
@@ -27,7 +43,6 @@ async function api(path, body) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
-
   const data = await response.json();
   if (!response.ok) {
     throw new Error(data.detail || "Request failed");
@@ -42,7 +57,7 @@ async function gql(query, variables = {}) {
     headers["Authorization"] = `Bearer ${token}`;
   }
 
-  const response = await fetch("/graphql", {
+  const response = await fetch("/graphql/", {
     method: "POST",
     headers,
     body: JSON.stringify({ query, variables }),
@@ -59,49 +74,116 @@ async function gql(query, variables = {}) {
 function showLogin() {
   loginSection.classList.remove("hidden");
   adminSection.classList.add("hidden");
+  logoutBtn.classList.add("hidden");
 }
 
 function showAdmin() {
   loginSection.classList.add("hidden");
   adminSection.classList.remove("hidden");
+  logoutBtn.classList.remove("hidden");
+}
+
+function appendEmptyRow(tbody, colspan, text) {
+  const tr = document.createElement("tr");
+  const td = document.createElement("td");
+  td.colSpan = colspan;
+  td.style.color = "#94a3b8";
+  td.textContent = text;
+  tr.appendChild(td);
+  tbody.appendChild(tr);
+}
+
+function createTextCell(text) {
+  const td = document.createElement("td");
+  td.textContent = text ?? "—";
+  return td;
+}
+
+function createCodeCell(text) {
+  const td = document.createElement("td");
+  const code = document.createElement("code");
+  code.textContent = text ?? "";
+  td.appendChild(code);
+  return td;
 }
 
 function renderClients(clients) {
   clientsTbody.innerHTML = "";
   if (!clients.length) {
-    const tr = document.createElement("tr");
-    tr.innerHTML = `<td colspan="5" style="color: #94a3b8;">Клиенты пока не созданы</td>`;
-    clientsTbody.appendChild(tr);
+    appendEmptyRow(clientsTbody, 5, "Клиенты пока не созданы");
     return;
   }
 
   for (const client of clients) {
     const tr = document.createElement("tr");
-    const cells = [
-      String(client.id),
-      client.clientId,
-      client.name,
-      client.isConfidential ? "Confidential" : "Public",
-      client.createdAt,
-    ];
-
-    cells.forEach((value, index) => {
-      const td = document.createElement("td");
-      if (index === 1) {
-        const code = document.createElement("code");
-        code.textContent = value;
-        td.appendChild(code);
-      } else {
-        td.textContent = value;
-      }
-      tr.appendChild(td);
-    });
+    tr.appendChild(createTextCell(String(client.id)));
+    tr.appendChild(createCodeCell(client.clientId));
+    tr.appendChild(createTextCell(client.name));
+    tr.appendChild(createTextCell(client.isConfidential ? "Confidential" : "Public"));
+    tr.appendChild(createTextCell(client.createdAt));
     clientsTbody.appendChild(tr);
   }
 }
 
+function renderUsers(users) {
+  usersTbody.innerHTML = "";
+  if (!users.length) {
+    appendEmptyRow(usersTbody, 6, "Пользователи не найдены");
+    return;
+  }
+
+  for (const user of users) {
+    const tr = document.createElement("tr");
+    tr.appendChild(createTextCell(String(user.id)));
+    tr.appendChild(createTextCell(user.email));
+    tr.appendChild(createTextCell(user.isAdmin ? "Да" : "Нет"));
+
+    const statusTd = document.createElement("td");
+    const badge = document.createElement("span");
+    badge.className = `badge ${user.isActive ? "badge-ok" : "badge-off"}`;
+    badge.textContent = user.isActive ? "Активен" : "Отключён";
+    statusTd.appendChild(badge);
+    tr.appendChild(statusTd);
+
+    tr.appendChild(createTextCell(user.createdAt));
+
+    const actionTd = document.createElement("td");
+    if (user.isActive && !user.isAdmin) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "danger";
+      btn.textContent = "Отключить";
+      btn.addEventListener("click", () => handleDisableUser(user.id, user.email));
+      actionTd.appendChild(btn);
+    } else {
+      actionTd.textContent = "—";
+    }
+    tr.appendChild(actionTd);
+
+    usersTbody.appendChild(tr);
+  }
+}
+
+function renderAuditEvents(events) {
+  auditTbody.innerHTML = "";
+  if (!events.length) {
+    appendEmptyRow(auditTbody, 5, "События аудита отсутствуют");
+    return;
+  }
+
+  for (const ev of events) {
+    const tr = document.createElement("tr");
+    tr.appendChild(createCodeCell(ev.eventType));
+    tr.appendChild(createTextCell(ev.actorId ?? "—"));
+    tr.appendChild(createTextCell(ev.ip ?? "—"));
+    tr.appendChild(createTextCell(ev.metadata ? JSON.stringify(ev.metadata) : "—"));
+    tr.appendChild(createTextCell(ev.createdAt));
+    auditTbody.appendChild(tr);
+  }
+}
+
 async function loadClients() {
-  adminError.textContent = "";
+  clientsError.textContent = "";
   const data = await gql(`
     query {
       clients {
@@ -116,6 +198,86 @@ async function loadClients() {
   renderClients(data.clients);
 }
 
+async function loadUsers() {
+  usersError.textContent = "";
+  const search = usersSearchInput.value.trim() || null;
+  const data = await gql(
+    `
+    query ($search: String) {
+      users(search: $search, limit: 50, offset: 0) {
+        id
+        email
+        isActive
+        isAdmin
+        createdAt
+      }
+    }
+    `,
+    { search }
+  );
+  renderUsers(data.users);
+}
+
+async function loadAuditEvents() {
+  auditError.textContent = "";
+  const eventType = auditFilterSelect.value || null;
+  const data = await gql(
+    `
+    query ($eventType: String) {
+      auditEvents(eventType: $eventType, limit: 30, offset: 0) {
+        eventType
+        actorId
+        ip
+        metadata
+        createdAt
+      }
+    }
+    `,
+    { eventType }
+  );
+  renderAuditEvents(data.auditEvents);
+}
+
+async function loadProfile() {
+  const data = await gql(`
+    query {
+      me {
+        id
+        email
+        isActive
+        isAdmin
+        createdAt
+      }
+    }
+  `);
+  profileOutput.textContent = JSON.stringify(data.me, null, 2);
+}
+
+async function loadDashboard() {
+  await Promise.all([loadClients(), loadUsers(), loadAuditEvents(), loadProfile()]);
+}
+
+async function handleDisableUser(userId, email) {
+  if (!confirm(`Отключить пользователя ${email}?`)) return;
+  usersError.textContent = "";
+  try {
+    await gql(
+      `
+      mutation ($userId: ID!) {
+        disableUser(userId: $userId) {
+          id
+          isActive
+        }
+      }
+      `,
+      { userId: String(userId) }
+    );
+    await Promise.all([loadUsers(), loadAuditEvents()]);
+  } catch (error) {
+    usersError.textContent = error.message;
+  }
+}
+
 loginForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   loginError.textContent = "";
@@ -126,7 +288,7 @@ loginForm.addEventListener("submit", async (event) => {
   try {
     const data = await api("/auth/login", { email, password });
     setToken(data.access_token);
-    await loadClients();
+    await loadDashboard();
     showAdmin();
     loginForm.reset();
   } catch (error) {
@@ -137,10 +299,9 @@ loginForm.addEventListener("submit", async (event) => {
 
 createClientForm.addEventListener("submit", async (event) => {
   event.preventDefault();
-  adminError.textContent = "";
+  clientsError.textContent = "";
 
   const nameInput = document.getElementById("client-name");
-
   try {
     await gql(
       `
@@ -149,26 +310,30 @@ createClientForm.addEventListener("submit", async (event) => {
           id
           clientId
           name
-          isConfidential
-          createdAt
         }
       }
       `,
-      {
-        name: nameInput.value,
-      }
+      { name: nameInput.value }
     );
     createClientForm.reset();
-    await loadClients();
+    await Promise.all([loadClients(), loadAuditEvents()]);
   } catch (error) {
-    adminError.textContent = error.message;
+    clientsError.textContent = error.message;
   }
 });
+
+refreshClientsBtn.addEventListener("click", () => loadClients().catch((e) => (clientsError.textContent = e.message)));
+loadUsersBtn.addEventListener("click", () => loadUsers().catch((e) => (usersError.textContent = e.message)));
+loadAuditBtn.addEventListener("click", () => loadAuditEvents().catch((e) => (auditError.textContent = e.message)));
+auditFilterSelect.addEventListener("change", () => loadAuditEvents().catch((e) => (auditError.textContent = e.message)));
+loadProfileBtn.addEventListener("click", () => loadProfile().catch((e) => (profileOutput.textContent = e.message)));
 
 logoutBtn.addEventListener("click", () => {
   clearToken();
   clientsTbody.innerHTML = "";
-  adminError.textContent = "";
+  usersTbody.innerHTML = "";
+  auditTbody.innerHTML = "";
+  profileOutput.textContent = "";
   showLogin();
 });
 
@@ -178,7 +343,7 @@ window.addEventListener("DOMContentLoaded", async () => {
     return;
   }
   try {
-    await loadClients();
+    await loadDashboard();
     showAdmin();
   } catch {
     clearToken();

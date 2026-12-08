@@ -1,21 +1,43 @@
-"""Integration tests for REST /auth/* endpoints and audit logging."""
+"""Integration tests for REST /auth/* endpoints, audit hygiene, and create_admin."""
 
+import pytest
 from sqlalchemy import select
 
+from app.audit.events import UserEvents
+from app.audit.service import write_event
+from app.core.jwt import create_access_token, decode_token
 from app.models.audit_event import AuditEvent
 
 
-def test_register_weak_password_fails(client):
-    """Weak passwords must be rejected during registration."""
-    response = client.post(
+def test_register_validation_and_duplicate_checks(client):
+    """Weak password -> 400, invalid email -> 422, duplicate email -> 409."""
+    weak = client.post(
         "/auth/register",
         json={"email": "new@example.com", "password": "password123456"},
     )
-    assert response.status_code == 400
+    assert weak.status_code == 400
+
+    bad_email = client.post(
+        "/auth/register",
+        json={"email": "not-an-email", "password": "V4ult-Secur3-Passphrase!2026"},
+    )
+    assert bad_email.status_code == 422
+
+    ok = client.post(
+        "/auth/register",
+        json={"email": "dup@example.com", "password": "V4ult-Secur3-Passphrase!2026"},
+    )
+    assert ok.status_code == 201
+
+    dup = client.post(
+        "/auth/register",
+        json={"email": "DUP@example.com", "password": "V4ult-Secur3-Passphrase!2026"},
+    )
+    assert dup.status_code == 409
 
 
 def test_register_login_and_me_flow(client, db_session):
-    """Full flow: register -> duplicate check -> login -> /auth/me -> audit events."""
+    """Full flow: register -> login -> /auth/me -> audit events."""
     email = "alice@example.com"
     password = "V4ult-Secur3-Passphrase!2026"
 
@@ -23,10 +45,9 @@ def test_register_login_and_me_flow(client, db_session):
     assert reg.status_code == 201
     reg_body = reg.json()
     assert reg_body["token_type"] == "bearer"
-    assert reg_body["access_token"]
-
-    dup = client.post("/auth/register", json={"email": email, "password": password})
-    assert dup.status_code == 409
+    claims = decode_token(reg_body["access_token"])
+    assert claims["typ"] == "access"
+    assert "jti" in claims and "exp" in claims and "iat" in claims
 
     login_ok = client.post("/auth/login", json={"email": email, "password": password})
     assert login_ok.status_code == 200
@@ -34,17 +55,19 @@ def test_register_login_and_me_flow(client, db_session):
 
     me = client.get("/auth/me", headers={"Authorization": f"Bearer {token}"})
     assert me.status_code == 200
-    assert me.json()["email"] == email
-    assert me.json()["is_admin"] is False
+    me_data = me.json()
+    assert me_data["email"] == email
+    assert me_data["is_admin"] is False
+    assert "hashed_password" not in me_data
 
     events = list(db_session.scalars(select(AuditEvent).order_by(AuditEvent.id.asc())).all())
     event_types = [ev.event_type for ev in events]
-    assert "user.created" in event_types
-    assert "user.login.success" in event_types
+    assert UserEvents.CREATED in event_types
+    assert UserEvents.LOGIN_SUCCESS in event_types
 
 
 def test_login_invalid_credentials_neutral_and_audited(client, db_session, regular_user):
-    """Wrong password and unknown email must both return 401 with neutral detail."""
+    """Wrong password and unknown email must return identical 401 and audit without secrets."""
     bad_pw = client.post(
         "/auth/login",
         json={"email": regular_user.email, "password": "Wrong-Password-999!"},
@@ -61,7 +84,7 @@ def test_login_invalid_credentials_neutral_and_audited(client, db_session, regul
 
     failures = list(
         db_session.scalars(
-            select(AuditEvent).where(AuditEvent.event_type == "user.login.failure")
+            select(AuditEvent).where(AuditEvent.event_type == UserEvents.LOGIN_FAILURE)
         ).all()
     )
     assert len(failures) == 2
@@ -69,10 +92,19 @@ def test_login_invalid_credentials_neutral_and_audited(client, db_session, regul
         assert "password" not in (ev.metadata_json or {})
 
 
-def test_me_requires_token(client):
-    """GET /auth/me without a Bearer token must return 401."""
-    response = client.get("/auth/me")
-    assert response.status_code == 401
+def test_me_requires_valid_token(client):
+    """GET /auth/me rejects missing, malformed, and expired tokens with 401."""
+    assert client.get("/auth/me").status_code == 401
+    assert client.get("/auth/me", headers={"Authorization": "Basic abc"}).status_code == 401
+    expired = create_access_token(sub="1", ttl_min=-1)
+    assert client.get("/auth/me", headers={"Authorization": f"Bearer {expired}"}).status_code == 401
+
+
+def test_audit_rejects_secret_metadata_keys(db_session):
+    """write_event must refuse metadata containing sensitive secret keys."""
+    for secret_key in ("password", "token", "secret", "pepper"):
+        with pytest.raises(ValueError, match="secrets"):
+            write_event(db_session, UserEvents.LOGIN_FAILURE, metadata={secret_key: "leak"})
 
 
 def test_create_admin_script_creates_and_authenticates(client, test_session_factory, monkeypatch):
@@ -94,10 +126,9 @@ def test_create_admin_script_creates_and_authenticates(client, test_session_fact
     token = login.json()["access_token"]
 
     gql_res = client.post(
-        "/graphql",
+        "/graphql/",
         json={"query": "{ clients { id } }"},
         headers={"Authorization": f"Bearer {token}"},
     )
     assert gql_res.status_code == 200
     assert gql_res.json()["data"]["clients"] == []
-
