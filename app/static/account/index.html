@@ -46,7 +46,10 @@
     <section id="profile-section" class="card hidden">
       <div class="header-row">
         <h2>Мой профиль</h2>
-        <button id="reload-profile-btn" class="secondary" type="button">Обновить</button>
+        <div class="row">
+          <button id="copy-token-btn" class="secondary" type="button">Скопировать JWT</button>
+          <button id="reload-profile-btn" class="secondary" type="button">Обновить</button>
+        </div>
       </div>
       <pre id="profile-output" class="json-box"></pre>
       <div id="profile-error" class="error"></div>

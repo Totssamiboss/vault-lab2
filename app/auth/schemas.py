@@ -1,6 +1,6 @@
 """Pydantic schemas for /auth/* REST endpoints."""
 
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, ConfigDict, EmailStr
 
 
 class Credentials(BaseModel):
@@ -8,6 +8,15 @@ class Credentials(BaseModel):
 
     email: EmailStr
     password: str
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "email": "admin@example.com",
+                "password": "Vault-Admin-Str0ng!2026",
+            }
+        }
+    )
 
 
 class TokenResponse(BaseModel):

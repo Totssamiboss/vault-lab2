@@ -23,6 +23,7 @@ const auditError = document.getElementById("audit-error");
 const auditTbody = document.getElementById("audit-tbody");
 
 const loadProfileBtn = document.getElementById("load-profile-btn");
+const copyTokenBtn = document.getElementById("copy-token-btn");
 const profileOutput = document.getElementById("profile-output");
 
 function getToken() {
@@ -339,6 +340,13 @@ loadUsersBtn.addEventListener("click", () => loadUsers().catch((e) => (usersErro
 loadAuditBtn.addEventListener("click", () => loadAuditEvents().catch((e) => (auditError.textContent = e.message)));
 auditFilterSelect.addEventListener("change", () => loadAuditEvents().catch((e) => (auditError.textContent = e.message)));
 loadProfileBtn.addEventListener("click", () => loadProfile().catch((e) => (profileOutput.textContent = e.message)));
+copyTokenBtn.addEventListener("click", async () => {
+  const token = getToken();
+  if (!token) return;
+  await navigator.clipboard.writeText(token);
+  copyTokenBtn.textContent = "Скопировано!";
+  setTimeout(() => (copyTokenBtn.textContent = "Скопировать JWT"), 1500);
+});
 
 logoutBtn.addEventListener("click", () => {
   clearToken();

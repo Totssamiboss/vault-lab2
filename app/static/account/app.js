@@ -102,6 +102,14 @@ logoutBtn.addEventListener("click", () => {
 });
 
 document.getElementById("reload-profile-btn").addEventListener("click", loadProfile);
+const copyAccountTokenBtn = document.getElementById("copy-token-btn");
+copyAccountTokenBtn.addEventListener("click", async () => {
+  const token = localStorage.getItem(TOKEN_KEY);
+  if (!token) return;
+  await navigator.clipboard.writeText(token);
+  copyAccountTokenBtn.textContent = "Скопировано!";
+  setTimeout(() => (copyAccountTokenBtn.textContent = "Скопировать JWT"), 1500);
+});
 document.getElementById("to-login").addEventListener("click", (e) => {
   e.preventDefault();
   registerError.textContent = "";

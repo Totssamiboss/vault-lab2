@@ -4,6 +4,7 @@ from pathlib import Path
 
 from ariadne import load_schema_from_path, make_executable_schema, snake_case_fallback_resolvers
 from ariadne.asgi import GraphQL
+from ariadne.explorer import ExplorerGraphiQL
 
 from app.config import settings
 from app.graphql.context import get_context_value
@@ -45,10 +46,44 @@ class SessionClosingGraphQL:
                 db.close()
 
 
+DEFAULT_QUERY = """# Нажмите Play (▶) и выберите нужную операцию из списка:
+
+query CheckMe {
+  me {
+    id
+    email
+    isAdmin
+  }
+}
+
+query CheckAdminDashboard {
+  users {
+    id
+    email
+    isActive
+    isAdmin
+  }
+  clients {
+    name
+    isConfidential
+  }
+  auditEvents(limit: 5) {
+    eventType
+    metadata
+    createdAt
+  }
+}
+"""
+
 graphql_app = SessionClosingGraphQL(
     GraphQL(
         schema,
         context_value=get_context_value,
+        explorer=ExplorerGraphiQL(
+            title="Vault GraphQL",
+            explorer_plugin=True,
+            default_query=DEFAULT_QUERY,
+        ),
         debug=settings.environment == "development",
     )
 )

@@ -1,12 +1,15 @@
 """FastAPI and GraphQL authentication dependencies."""
 
-from fastapi import Depends, Header, HTTPException, status
+from fastapi import Depends, HTTPException, status
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.jwt import decode_token
 from app.db.session import get_db
 from app.models.user import User
+
+_bearer_scheme = HTTPBearer(auto_error=False)
 
 
 def extract_bearer_token(authorization: str | None) -> str | None:
@@ -38,19 +41,18 @@ def resolve_user_from_token(token: str, db: Session) -> User | None:
 
 
 def get_current_user(
-    authorization: str | None = Header(default=None),
+    credentials: HTTPAuthorizationCredentials | None = Depends(_bearer_scheme),
     db: Session = Depends(get_db),
 ) -> User:
     """FastAPI dependency returning the authenticated active user or raising 401."""
-    token = extract_bearer_token(authorization)
-    if token is None:
+    if credentials is None or not credentials.credentials:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Authentication required",
             headers={"WWW-Authenticate": "Bearer"},
         )
 
-    user = resolve_user_from_token(token, db)
+    user = resolve_user_from_token(credentials.credentials, db)
     if user is None:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
